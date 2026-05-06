@@ -2,6 +2,7 @@
 
 import { useGameStore, drunkennessTier } from "@/lib/store";
 import { CHAPTERS } from "@/lib/chapters";
+import MusicToggle from "./MusicToggle";
 
 type MeterProps = {
   label: string;
@@ -49,8 +50,11 @@ export default function HUD() {
         <div className="font-pixel text-[10px] text-rpgGold">
           {chapterMeta?.title}: {chapterMeta?.subtitle}
         </div>
-        <div className="font-pixel text-[8px] text-parchmentDark">
-          ↺ {resetsRemaining}
+        <div className="flex items-center gap-2">
+          <MusicToggle />
+          <div className="font-pixel text-[8px] text-parchmentDark">
+            ↺ {resetsRemaining}
+          </div>
         </div>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

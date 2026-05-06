@@ -6,16 +6,19 @@ import RelationshipDrawer from "@/components/RelationshipDrawer";
 import ChatWindow from "@/components/ChatWindow";
 import ActionInput from "@/components/ActionInput";
 import IntroScreen from "@/components/IntroScreen";
+import EndingScreen from "@/components/EndingScreen";
 import { useGameStore } from "@/lib/store";
 import { encounterById, ENCOUNTERS } from "@/lib/encounters";
 import { performCheck, type RollOutcome } from "@/lib/dice";
 import { selectNextEncounter } from "@/lib/director";
 import { CHAPTERS } from "@/lib/chapters";
 import { streamDm } from "@/lib/dm-client";
+import { evaluateEnding, type EndingId } from "@/lib/endings";
 import type { Encounter } from "@/lib/types";
 
 export default function Home() {
   const status = useGameStore((s) => s.status);
+  const endingId = useGameStore((s) => s.endingId);
   const currentEncounterId = useGameStore((s) => s.currentEncounterId);
   const setEncounter = useGameStore((s) => s.setEncounter);
   const markEncounterPlayed = useGameStore((s) => s.markEncounterPlayed);
@@ -62,12 +65,9 @@ export default function Home() {
       advanceChapter();
       setTimeout(() => advance(), 0);
     } else if (decision.kind === "gameComplete") {
+      const endingId: EndingId = evaluateEnding(state);
       addMessage({ role: "system", text: "─── THE WEEKEND ENDS ───" });
-      addMessage({
-        role: "dm",
-        text: "The bags are in the car. Tully sits in the front seat with the dignity of a survivor. The driveway recedes. Phil lifts a single hand. Megan waves until the road bends.",
-      });
-      endGame("placeholder");
+      endGame(endingId);
     }
   }, [advanceChapter, addMessage, endGame, openEncounter]);
 
@@ -164,14 +164,19 @@ export default function Home() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-3 sm:p-5">
-      <HUD />
-      <RelationshipDrawer />
-      <ChatWindow />
-      <ActionInput onSubmit={handlePlayerAction} />
-      <p className="text-center font-pixel text-[7px] text-parchmentDark/60">
-        the trials of kerikeri · a birthday card for Tim · v0.3
-      </p>
-    </main>
+    <>
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-3 sm:p-5">
+        <HUD />
+        <RelationshipDrawer />
+        <ChatWindow />
+        <ActionInput onSubmit={handlePlayerAction} />
+        <p className="text-center font-pixel text-[7px] text-parchmentDark/60">
+          the trials of kerikeri · a birthday card for Tim · v0.4
+        </p>
+      </main>
+      {status === "ended" && endingId && (
+        <EndingScreen endingId={endingId as EndingId} />
+      )}
+    </>
   );
 }
