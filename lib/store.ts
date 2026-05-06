@@ -13,6 +13,7 @@ import type {
   ChapterId,
 } from "./types";
 import { RELATIONSHIP_ORDER } from "./characters";
+import { drunkennessTier, relationshipTier } from "./tiers";
 
 const INITIAL_STATS: Record<StatId, number> = {
   diplomacy: 13,
@@ -105,7 +106,8 @@ export type GameActions = {
   startGame: () => void;
   resetAll: () => void;
   resetChapter: () => void;
-  addMessage: (msg: Omit<ChatMessage, "id"> & { id?: string }) => void;
+  addMessage: (msg: Omit<ChatMessage, "id"> & { id?: string }) => string;
+  updateMessageText: (id: string, text: string) => void;
   applyEffects: (effects: Effect[]) => void;
   setEncounter: (id: string | null) => void;
   markEncounterPlayed: (id: string) => void;
@@ -162,9 +164,17 @@ export const useGameStore = create<Store>((set, get) => ({
     set(restored);
   },
 
-  addMessage: (msg) =>
+  addMessage: (msg) => {
+    const id = msg.id ?? nextId();
     set((s) => ({
-      log: [...s.log, { ...msg, id: msg.id ?? nextId() } as ChatMessage],
+      log: [...s.log, { ...msg, id } as ChatMessage],
+    }));
+    return id;
+  },
+
+  updateMessageText: (id, text) =>
+    set((s) => ({
+      log: s.log.map((m) => (m.id === id ? { ...m, text } : m)),
     })),
 
   applyEffects: (effects: Effect[]) =>
@@ -287,27 +297,4 @@ export const useGameStore = create<Store>((set, get) => ({
     set((s) => ({ flags: { ...s.flags, [key]: value } })),
 }));
 
-export function relationshipTier(value: number): {
-  label: string;
-  color: string;
-} {
-  if (value <= 0) return { label: "IRREPARABLY DAMAGED", color: "#3a0a0a" };
-  if (value <= 10) return { label: "Near Collapse", color: "#7a1d1d" };
-  if (value <= 30) return { label: "Dangerous", color: "#b85c00" };
-  if (value <= 50) return { label: "Tense", color: "#c0c00a" };
-  if (value <= 70) return { label: "Warm", color: "#5fa052" };
-  return { label: "Devoted Ally", color: "#f5c518" };
-}
-
-export function drunkennessTier(value: number): string {
-  if (value <= 1) return "Sober";
-  if (value <= 3) return "Warm";
-  if (value <= 5) return "Courageous";
-  if (value <= 7) return "Philosophical";
-  if (value <= 9) return "Dangerous";
-  if (value <= 11) return "Invincible";
-  if (value <= 13) return "Speaking Too Honestly";
-  return "Psychic Damage Zone";
-}
-
-export { RELATIONSHIP_ORDER };
+export { RELATIONSHIP_ORDER, drunkennessTier, relationshipTier };

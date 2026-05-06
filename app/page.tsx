@@ -8,9 +8,10 @@ import ActionInput from "@/components/ActionInput";
 import IntroScreen from "@/components/IntroScreen";
 import { useGameStore } from "@/lib/store";
 import { encounterById, ENCOUNTERS } from "@/lib/encounters";
-import { performCheck } from "@/lib/dice";
+import { performCheck, type RollOutcome } from "@/lib/dice";
 import { selectNextEncounter } from "@/lib/director";
 import { CHAPTERS } from "@/lib/chapters";
+import { streamDm } from "@/lib/dm-client";
 import type { Encounter } from "@/lib/types";
 
 export default function Home() {
@@ -19,12 +20,14 @@ export default function Home() {
   const setEncounter = useGameStore((s) => s.setEncounter);
   const markEncounterPlayed = useGameStore((s) => s.markEncounterPlayed);
   const addMessage = useGameStore((s) => s.addMessage);
+  const updateMessageText = useGameStore((s) => s.updateMessageText);
   const applyEffects = useGameStore((s) => s.applyEffects);
   const advanceBeat = useGameStore((s) => s.advanceBeat);
   const advanceChapter = useGameStore((s) => s.advanceChapter);
   const endGame = useGameStore((s) => s.endGame);
+  const setDmThinking = useGameStore((s) => s.setDmThinking);
 
-  /** Open an encounter: mark it active, narrate the intro, apply onEnter effects. */
+  /** Open an encounter: mark it active, narrate the (authored) intro, apply onEnter effects. */
   const openEncounter = useCallback(
     (enc: Encounter) => {
       setEncounter(enc.id);
@@ -57,15 +60,9 @@ export default function Home() {
         text: `─── ${nextMeta?.title}: ${nextMeta?.subtitle} ───`,
       });
       advanceChapter();
-      // Recurse into the new chapter's first beat.
-      // Defer to the next tick so the chapter advance is visible in state.
       setTimeout(() => advance(), 0);
     } else if (decision.kind === "gameComplete") {
-      // Phase 4 picks the actual ending; Phase 2 just signals completion.
-      addMessage({
-        role: "system",
-        text: "─── THE WEEKEND ENDS ───",
-      });
+      addMessage({ role: "system", text: "─── THE WEEKEND ENDS ───" });
       addMessage({
         role: "dm",
         text: "The bags are in the car. Tully sits in the front seat with the dignity of a survivor. The driveway recedes. Phil lifts a single hand. Megan waves until the road bends.",
@@ -74,7 +71,6 @@ export default function Home() {
     }
   }, [advanceChapter, addMessage, endGame, openEncounter]);
 
-  // Kick the director when we transition into 'playing' with no current encounter.
   useEffect(() => {
     if (status === "playing" && !currentEncounterId) {
       advance();
@@ -84,7 +80,6 @@ export default function Home() {
   async function handlePlayerAction(text: string) {
     addMessage({ role: "player", text });
 
-    // Phase 2: still hardcoded resolution per encounter. Phase 3 hands narration to the LLM.
     const enc = encounterById(currentEncounterId);
     if (!enc) {
       addMessage({
@@ -96,10 +91,12 @@ export default function Home() {
       return;
     }
 
+    // App owns the dice. Roll first, then ask the LLM to narrate the result.
     const check = enc.possibleSkillChecks?.[0];
+    let outcome: RollOutcome | null = null;
     if (check) {
       const state = useGameStore.getState();
-      const outcome = performCheck(state, check.skill, check.difficulty);
+      outcome = performCheck(state, check.skill, check.difficulty);
       addMessage({
         role: "dice",
         text: `Rolled ${outcome.raw} (${
@@ -112,19 +109,49 @@ export default function Home() {
           success: outcome.success,
         },
       });
-      if (outcome.success) {
-        addMessage({ role: "dm", text: phase2Resolve(enc, true) });
-        if (enc.successEffects) applyEffects(enc.successEffects);
-      } else {
-        addMessage({ role: "dm", text: phase2Resolve(enc, false) });
-        if (enc.failEffects) applyEffects(enc.failEffects);
-      }
-    } else {
-      addMessage({ role: "dm", text: phase2Resolve(enc, true) });
+    }
+
+    // Stream DM narration into a freshly-created message.
+    const dmMessageId = addMessage({ role: "dm", text: "" });
+    setDmThinking(true);
+    try {
+      await streamDm(
+        {
+          state: useGameStore.getState(),
+          encounterId: enc.id,
+          playerAction: text,
+          diceOutcome: outcome
+            ? {
+                success: outcome.success,
+                skill: outcome.skill,
+                critical: outcome.critical,
+              }
+            : undefined,
+          log: useGameStore.getState().log,
+        },
+        (_chunk, accumulated) => {
+          updateMessageText(dmMessageId, accumulated);
+        },
+      );
+    } catch {
+      // Streaming failed — fall back to authored narration so the game stays playable.
+      const fallback = outcome
+        ? outcome.success
+          ? "The action lands. The room exhales. Phil, somewhere, makes a sound that may be approval."
+          : "The action does not land. There is a polite silence that costs something."
+        : "A beat passes. The household reorders itself by a single millimetre.";
+      updateMessageText(dmMessageId, fallback);
+    } finally {
+      setDmThinking(false);
+    }
+
+    // Apply mechanical effects after narration starts (they show up in the HUD as the text streams).
+    if (outcome) {
+      const effects = outcome.success ? enc.successEffects : enc.failEffects;
+      if (effects) applyEffects(effects);
     }
 
     advanceBeat();
-    // Move on to the next beat.
     advance();
   }
 
@@ -143,22 +170,8 @@ export default function Home() {
       <ChatWindow />
       <ActionInput onSubmit={handlePlayerAction} />
       <p className="text-center font-pixel text-[7px] text-parchmentDark/60">
-        the trials of kerikeri · a birthday card for Tim · v0.2
+        the trials of kerikeri · a birthday card for Tim · v0.3
       </p>
     </main>
   );
-}
-
-/** Phase 2 placeholder narration. Phase 3 replaces this with a streamed LLM response. */
-function phase2Resolve(enc: Encounter, success: boolean): string {
-  if (success) {
-    return [
-      `Your action lands. ${enc.title} resolves cleanly.`,
-      "Someone exhales. The room returns to a manageable temperature.",
-    ].join(" ");
-  }
-  return [
-    `Things tilt. ${enc.title} did not go to plan.`,
-    "There is a small, polite, devastating silence.",
-  ].join(" ");
 }

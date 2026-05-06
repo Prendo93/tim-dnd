@@ -147,6 +147,26 @@ describe("advanceChapter", () => {
   });
 });
 
+describe("addMessage and updateMessageText (DM streaming)", () => {
+  beforeEach(() => useGameStore.getState().startGame());
+
+  it("addMessage returns the new message id", () => {
+    const id = useGameStore.getState().addMessage({ role: "dm", text: "" });
+    expect(typeof id).toBe("string");
+    const log = useGameStore.getState().log;
+    expect(log[log.length - 1].id).toBe(id);
+  });
+
+  it("updateMessageText replaces the text on the matching id only", () => {
+    const a = useGameStore.getState().addMessage({ role: "dm", text: "" });
+    const b = useGameStore.getState().addMessage({ role: "dm", text: "B" });
+    useGameStore.getState().updateMessageText(a, "streamed");
+    const log = useGameStore.getState().log;
+    expect(log.find((m) => m.id === a)?.text).toBe("streamed");
+    expect(log.find((m) => m.id === b)?.text).toBe("B");
+  });
+});
+
 describe("playedEncounters", () => {
   beforeEach(() => useGameStore.getState().startGame());
 
