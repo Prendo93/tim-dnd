@@ -1,0 +1,191 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --rpg-bg: #0d0820;
+  --rpg-panel: #1b1438;
+  --rpg-panel-edge: #3a2a6a;
+  --rpg-text: #f1e3c4;
+  --rpg-text-dim: #c4b58e;
+  --rpg-gold: #f5c518;
+  --rpg-red: #c0392b;
+  --rpg-green: #5fa052;
+  --rpg-blue: #3a6ea5;
+}
+
+html,
+body {
+  background: var(--rpg-bg);
+  color: var(--rpg-text);
+  font-family: var(--font-press-start), "Courier New", monospace;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+  image-rendering: pixelated;
+  letter-spacing: 0;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(58, 110, 165, 0.08) 0%, transparent 60%),
+    radial-gradient(circle at 80% 90%, rgba(192, 57, 43, 0.06) 0%, transparent 60%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  min-height: 100dvh;
+}
+
+/* Chunky pixel border helper. Inspired by the boxy GBA/SNES menu look. */
+.pixel-border {
+  border: 2px solid var(--rpg-text);
+  box-shadow:
+    inset 0 0 0 2px var(--rpg-panel),
+    inset 0 0 0 4px var(--rpg-text);
+  background: var(--rpg-panel);
+  position: relative;
+}
+
+.pixel-border-tight {
+  border: 2px solid var(--rpg-text);
+  background: var(--rpg-panel);
+}
+
+.pixel-border-gold {
+  border: 2px solid var(--rpg-gold);
+  background: var(--rpg-panel);
+  box-shadow: inset 0 0 0 2px var(--rpg-panel);
+}
+
+/* Segmented meter bar */
+.meter {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  height: 10px;
+  background: #000;
+  padding: 1px;
+}
+
+.meter-cell {
+  background: #2a204a;
+}
+
+.meter-cell.filled-energy {
+  background: var(--rpg-green);
+}
+.meter-cell.filled-drunk {
+  background: var(--rpg-gold);
+}
+.meter-cell.filled-tension {
+  background: var(--rpg-red);
+}
+
+.meter-cell.filled-relationship {
+  background: var(--rpg-blue);
+}
+
+/* Old-school typewriter cursor */
+.cursor::after {
+  content: "▌";
+  animation: blink 1s steps(2) infinite;
+  color: var(--rpg-gold);
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* Scrollbar styling — keep it pixel-y */
+.pixel-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.pixel-scroll::-webkit-scrollbar-track {
+  background: #000;
+}
+.pixel-scroll::-webkit-scrollbar-thumb {
+  background: var(--rpg-gold);
+  border: 2px solid #000;
+}
+
+/* Tiny chip for conditions / inventory */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: #2a204a;
+  border: 1px solid var(--rpg-text-dim);
+  font-size: 9px;
+  line-height: 1;
+}
+
+.chip-bad {
+  background: #4a1818;
+  border-color: var(--rpg-red);
+}
+
+.chip-good {
+  background: #1c4a18;
+  border-color: var(--rpg-green);
+}
+
+button.pixel-btn {
+  border: 2px solid var(--rpg-text);
+  background: var(--rpg-panel);
+  color: var(--rpg-text);
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  transition: transform 0.05s linear;
+}
+
+button.pixel-btn:hover:not(:disabled) {
+  background: var(--rpg-panel-edge);
+}
+
+button.pixel-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+}
+
+button.pixel-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button.pixel-btn-gold {
+  border-color: var(--rpg-gold);
+  color: var(--rpg-gold);
+}
+
+input.pixel-input,
+textarea.pixel-input {
+  background: #000;
+  color: var(--rpg-text);
+  border: 2px solid var(--rpg-text);
+  padding: 8px;
+  font-family: inherit;
+  font-size: 10px;
+  width: 100%;
+  outline: none;
+}
+
+input.pixel-input:focus,
+textarea.pixel-input:focus {
+  border-color: var(--rpg-gold);
+}
+
+/* Tiny label */
+.label {
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--rpg-text-dim);
+  text-transform: uppercase;
+}
