@@ -28,6 +28,7 @@ function baseState(overrides: Partial<GameState> = {}): GameState {
     flags: {},
     log: [],
     currentEncounterId: null,
+    playedEncounters: [],
     beatsThisChapter: 0,
     resetsRemaining: 3,
     resetsRemainingThisChapter: 3,

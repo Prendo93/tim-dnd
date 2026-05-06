@@ -147,6 +147,36 @@ describe("advanceChapter", () => {
   });
 });
 
+describe("playedEncounters", () => {
+  beforeEach(() => useGameStore.getState().startGame());
+
+  it("starts empty", () => {
+    expect(useGameStore.getState().playedEncounters).toEqual([]);
+  });
+
+  it("markEncounterPlayed appends without duplicates", () => {
+    useGameStore.getState().markEncounterPlayed("arrival");
+    useGameStore.getState().markEncounterPlayed("arrival");
+    useGameStore.getState().markEncounterPlayed("tea_offering");
+    expect(useGameStore.getState().playedEncounters).toEqual([
+      "arrival",
+      "tea_offering",
+    ]);
+  });
+
+  it("resets when chapter advances", () => {
+    useGameStore.getState().markEncounterPlayed("arrival");
+    useGameStore.getState().advanceChapter();
+    expect(useGameStore.getState().playedEncounters).toEqual([]);
+  });
+
+  it("resets when chapter is reset", () => {
+    useGameStore.getState().markEncounterPlayed("arrival");
+    useGameStore.getState().resetChapter();
+    expect(useGameStore.getState().playedEncounters).toEqual([]);
+  });
+});
+
 describe("relationshipTier", () => {
   it("maps values to tiers", () => {
     expect(relationshipTier(0).label).toBe("IRREPARABLY DAMAGED");

@@ -140,6 +140,7 @@ export type GameState = {
   flags: Record<string, boolean | number | string>;
   log: ChatMessage[];
   currentEncounterId: EncounterId | null;
+  playedEncounters: EncounterId[];
   beatsThisChapter: number;
   resetsRemaining: number; // 3 total
   resetsRemainingThisChapter: number;

@@ -54,6 +54,7 @@ function freshState(): GameState {
     flags: {},
     log: [],
     currentEncounterId: null,
+    playedEncounters: [],
     beatsThisChapter: 0,
     resetsRemaining: 3,
     resetsRemainingThisChapter: 3,
@@ -93,6 +94,7 @@ function restore(checkpoint: ChapterCheckpoint, prev: GameState): GameState {
     flags: { ...checkpoint.flags },
     log: prev.log,
     beatsThisChapter: 0,
+    playedEncounters: [],
     currentEncounterId: null,
     isDmThinking: false,
     chapterCheckpoint: { ...checkpoint },
@@ -106,6 +108,7 @@ export type GameActions = {
   addMessage: (msg: Omit<ChatMessage, "id"> & { id?: string }) => void;
   applyEffects: (effects: Effect[]) => void;
   setEncounter: (id: string | null) => void;
+  markEncounterPlayed: (id: string) => void;
   advanceBeat: () => void;
   advanceChapter: () => void;
   endGame: (endingId: string) => void;
@@ -232,6 +235,13 @@ export const useGameStore = create<Store>((set, get) => ({
 
   setEncounter: (id) => set({ currentEncounterId: id }),
 
+  markEncounterPlayed: (id) =>
+    set((s) =>
+      s.playedEncounters.includes(id)
+        ? {}
+        : { playedEncounters: [...s.playedEncounters, id] },
+    ),
+
   advanceBeat: () =>
     set((s) => ({ beatsThisChapter: s.beatsThisChapter + 1 })),
 
@@ -241,6 +251,7 @@ export const useGameStore = create<Store>((set, get) => ({
       const newState: Partial<GameState> = {
         chapter: next,
         beatsThisChapter: 0,
+        playedEncounters: [],
         currentEncounterId: null,
         resetsRemainingThisChapter: 3,
       };
