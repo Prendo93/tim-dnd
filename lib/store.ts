@@ -298,3 +298,13 @@ export const useGameStore = create<Store>((set, get) => ({
 }));
 
 export { RELATIONSHIP_ORDER, drunkennessTier, relationshipTier };
+
+// Dev/test hook: expose the store to Playwright (and the browser console) in
+// non-production builds so an E2E driver can inspect or force state.
+if (
+  typeof window !== "undefined" &&
+  process.env.NODE_ENV !== "production"
+) {
+  // @ts-expect-error attach for tests / debugging
+  window.__gameStore = useGameStore;
+}
